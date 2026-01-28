@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Buku Tamu Digital - Inspektorat Tubaba</title>
+    
+    <style>
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body {
+            margin: 0; padding: 0;
+            width: 100%; height: 100%;
+            font-family: system-ui, -apple-system, sans-serif;
+            background: #f8f9fa;
+            overflow-x: hidden;
+        }
+        body { min-height: 100vh; padding: 15px; }
+
+        /* Intro Page */
+        #introPage {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            color: white;
+            z-index: 10000;
+            transition: opacity 0.6s ease;
+        }
+        #introPage.hidden { opacity: 0; pointer-events: none; }
+
+        .intro-content { text-align: center; padding: 20px; max-width: 90%; }
+        .intro-title {
+            font-size: 2.8rem;
+            font-weight: 900;
+            margin: 0.3em 0;
+            text-shadow: 0 4px 12px rgba(0,0,0,0.4);
+        }
+        .intro-subtitle {
+            font-size: 1.6rem;
+            margin: 0.8em 0 1.5em;
+            line-height: 1.3;
+        }
+        .btn-start {
+            padding: 16px 48px;
+            font-size: 1.3rem;
+            background: white;
+            color: #4a6ee0;
+            border: none;
+            border-radius: 50px;
+            font-weight: bold;
+            box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        .btn-start:hover { transform: translateY(-4px); box-shadow: 0 10px 30px rgba(0,0,0,0.3); }
+
+        /* Logo Glow */
+        .logo-glow {
+            width: 110px;
+            height: auto;
+            margin-bottom: 25px;
+            filter: drop-shadow(0 0 20px rgba(255,255,255,0.8)) drop-shadow(0 0 35px rgba(255,215,0,0.6));
+            animation: fadeInUp 1s ease-out;
+        }
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Main Content */
+        #mainApp { display: none; max-width: 720px; margin: 0 auto; }
+        #mainApp.visible { display: block; }
+
+        .header-gambar {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 20px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        .foto-kepala, .logo { width: 90px; height: auto; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+
+        h1 { text-align: center; color: #2c3e50; margin: 0.4em 0; font-size: 1.9rem; }
+        h2 { color: #34495e; text-align: center; margin-bottom: 1.2em; }
+
+        form > div {
+            margin-bottom: 1.2em;
+            background: white;
+            padding: 14px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        label {
+            display: block;
+            font-weight: 600;
+            margin-bottom: 6px;
+            color: #2c3e50;
+        }
+        .required { color: #e74c3c; }
+        input, select, textarea {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #ced4da;
+            border-radius: 6px;
+            font-size: 1rem;
+        }
+        textarea { min-height: 80px; resize: vertical; }
+        button {
+            padding: 12px 24px;
+            font-size: 1.1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.25s;
+        }
+        .btn-primary { background: #3498db; color: white; }
+        .btn-primary:hover { background: #2980b9; }
+        .btn-success { background: #27ae60; color: white; }
+        .btn-warning { background: #f39c12; color: white; }
+        .btn-danger { background: #e74c3c; color: white; }
+
+        .hidden { display: none !important; }
+        .warning { 
+            background: #fff3cd; 
+            color: #856404; 
+            padding: 10px; 
+            border-radius: 5px; 
+            margin: 10px 0;
+            border: 1px solid #ffeaa7;
+        }
+
+        /* Signature Canvas */
+        #signature-pad {
+            width: 100%;
+            height: 180px;
+            border: 2px solid #3498db;
+            border-radius: 8px;
+            background: white;
+            touch-action: none;
+        }
+
+        /* Camera Modal - FULLSCREEN LANDSCAPE */
+        #photoModal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 3000;
+            padding: 0;
+            margin: 0;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #modalContent {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        #dualCameraFrame {
+            display: flex;
+            flex-direction: column;
+            width: 100%;
+            height: 100%;
+            gap: 8px;
+            padding: 10px;
+            box-sizing: border-box;
+            justify-content: center;
+        }
+
+        .camera-view {
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            border: 3px solid #3498db;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #000;
+            box-shadow: 0 0 0 0;
+            position: relative;
+        }
+
+        .camera-view video,
+        .camera-view img {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover;
+        }
+
+        .camera-view h4 {
+            position: absolute;
+            top: 10px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.75);
+            color: white;
+            padding: 6px 16px;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: bold;
+            z-index: 10;
+        }
+
+        /* Fullscreen di laptop besar */
+        @media (min-width: 1024px) {
+            #dualCameraFrame {
+                flex-direction: row;
+                gap: 12px;
+                padding: 15px;
+            }
+            .camera-view {
+                width: 50%;
+                aspect-ratio: 16 / 9;
+            }
+        }
+
+        /* Tombol modal */
+        #modalButtons {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+            z-index: 30;
+        }
+
+        #modalButtons button {
+            padding: 12px 20px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .btn-camera { background: #ffc107; color: black; }
+        .btn-save { background: #28a745; color: white; }
+        .btn-cancel { background: rgba(231, 76, 60, 0.9); color: white; }
+
+        /* Tombol close besar di fullscreen */
+        #btnTutupModal {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 20;
+            background: rgba(231, 76, 60, 0.9);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 50px;
+            font-size: 1.1rem;
+        }
+
+        /* Data display styles */
+        .detail-container {
+            background: white;
+            padding: 20px;
+            margin-bottom: 20px;
+            border-radius: 10px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        .detail-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+
+        .detail-row {
+            display: grid;
+            grid-template-columns: 150px 1fr;
+            gap: 10px;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .detail-label {
+            font-weight: bold;
+            color: #555;
+        }
+
+        .detail-value {
+            color: #333;
+        }
+
+        .detail-signature-box {
+            border: 1px solid #ddd;
+            padding: 10px;
+            border-radius: 5px;
+            background: #fafafa;
+        }
+
+        .detail-signature-box img {
+            max-width: 200px;
+            height: auto;
+        }
+
+        .detail-photo-container {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .detail-photo-box {
+            border: 1px solid #ddd;
+            padding: 5px;
+            border-radius: 5px;
+            background: #fafafa;
+        }
+
+        .detail-photo-box img {
+            max-width: 200px;
+            height: auto;
+            border-radius: 3px;
+        }
+    </style>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+</head>
+<body>
+
+<!-- Intro Page -->
+<div id="introPage">
+    <img src="Kabupaten Tulang Bawang Barat.png" class="logo-glow" alt="Logo Tubaba" onerror="this.src='https://via.placeholder.com/110?text=Logo';">
+    <div class="intro-content">
+        <h2 class="intro-title">SELAMAT DATANG</h2>
+        <h1 class="intro-subtitle">DI INSPEKTORAT DAERAH<br>KABUPATEN TULANG BAWANG BARAT</h1>
+        <button class="btn-start" onclick="startApp()">📝 ISI BUKU TAMU</button>
+    </div>
+</div>
+
+<!-- Main App -->
+<div id="mainApp">
+    <div class="header-gambar">
+        <img src="bupati.png" class="foto-kepala" alt="Bupati" onerror="this.style.display='none'">
+        <img src="logo-tubaba.png" class="logo" alt="Logo Tubaba" onerror="this.style.display='none'">
+        <img src="wakil-bupati.png" class="foto-kepala" alt="Wakil Bupati" onerror="this.style.display='none'">
+    </div>
+
+    <h1>BUKU TAMU DIGITAL<br>INSPEKTORAT KABUPATEN TULANG BAWANG BARAT</h1>
+
+    <div id="formSection">
+        <form id="bukuTamuForm">
+            <div id="field-nama">
+                <label>Nama: <span class="required">*</span></label>
+                <input id="nama" required type="text" placeholder="Isi Minimal 5 Huruf" oninput="validateNama();"/>
+            </div>
+
+            <div id="field-asal" style="display: none;">
+                <label>INSTANSI/ASAL: <span class="required">*</span></label>
+                <select id="asal" required onchange="asalChanged();">
+                    <option value="">-- Pilih Asal --</option>
+                    <option value="INSTANSI">INSTANSI/UNIT KERJA</option>
+                    <option value="MASYARAKAT">MASYARAKAT</option>
+                </select>
+            </div>
+
+            <div class="hidden" id="daftarInstansi">
+                <label>DAFTAR INSTANSI/UNIT KERJA: <span class="required">*</span></label>
+                <select id="instansi" onchange="checkAndShowNext('instansi', 'field-pihakDitemui');">
+                    <option value="">-- Pilih Instansi --</option>
+                    <option>SEKRETARIAT DAERAH</option>
+                    <option>SEKRETARIAT DPRD</option>
+                    <option>BADAN PERENCANAAN PEMBANGUNAN DAERAH</option>
+                    <option>BADAN PENGELOLAAN KEUANGAN DAN ASET DAERAH</option>
+                    <option>BADAN PENGELOLAAN PAJAK DAN RETRIBUSI DAERAH</option>
+                    <option>BADAN KEPEGAWAIAN DAN PENGEMBANGAN SUMBER DAYA MANUSIA</option>
+                    <option>BADAN KESATUAN BANGSA DAN POLITIK DAERAH</option>
+                    <option>BADAN PENANGGULANGAN BENCANA DAERAH</option>
+                    <option>DINAS LINGKUNGAN HIDUP</option>
+                    <option>DINAS KESEHATAN</option>
+                    <option>DINAS KEPENDUDUKAN DAN PENCATATAN SIPIL</option>
+                    <option>DINAS KOPERASI, UMKM, PERINDUSTRIAN DAN PERDAGANGAN</option>
+                    <option>DINAS SOSIAL</option>
+                    <option>DINAS PEMUDA, OLAHRAGA DAN PARIWISATA</option>
+                    <option>DINAS KOMUNIKASI DAN INFORMATIKA</option>
+                    <option>DINAS PERUMAHAN, KAWASAN PERMUKIMAN DAN PERTANAHAN</option>
+                    <option>DINAS PENANAMAN MODAL DAN PELAYANAN PERIZINAN TERPADU SATU PINTU</option>
+                    <option>DINAS PENDIDIKAN DAN KEBUDAYAAN</option>
+                    <option>DINAS KETAHANAN PANGAN</option>
+                    <option>DINAS PEMBERDAYAAN MASYARAKAT DAN TIYUH</option>
+                    <option>DINAS PEMBERDAYAAN PEREMPUAN DAN PERLINDUNGAN ANAK</option>
+                    <option>DINAS PENGENDALIAN PENDUDUK DAN KELUARGA BERENCANA</option>
+                    <option>DINAS PERHUBUNGAN</option>
+                    <option>DINAS PERTANIAN</option>
+                    <option>DINAS PETERNAKAN DAN KESEHATAN HEWAN</option>
+                    <option>DINAS PEKERJAAN UMUM DAN PENATAAN RUANG</option>
+                    <option>DINAS TENAGA KERJA DAN TRANSMIGRASI</option>
+                    <option>DINAS PERIKANAN</option>
+                    <option>DINAS PERPUSTAKAAN DAN KEARSIPAN</option>
+                    <option>DINAS PEMADAM KEBAKARAN DAN PENYELAMATAN</option>
+                    <option>SATUAN POLISI PAMONG PRAJA</option>
+                    <option>BADAN PENGAWASAN KEUANGAN DAN PEMBANGUNAN (BPKP)</option>
+                    <option>LAINNYA</option>
+                </select>
+            </div>
+
+            <div class="hidden" id="daftarMasyarakat">
+                <label>Kecamatan: <span class="required">*</span></label>
+                <select id="kecamatan" onchange="updateDesaList();">
+                    <option value="">-- Pilih Kecamatan --</option>
+                    <option value="Tulang Bawang Tengah">Tulang Bawang Tengah</option>
+                    <option value="Tulang Bawang Udik">Tulang Bawang Udik</option>
+                    <option value="Gunung Terang">Gunung Terang</option>
+                    <option value="Gunung Agung">Gunung Agung</option>
+                    <option value="Lambu Kibang">Lambu Kibang</option>
+                    <option value="Way Kenanga">Way Kenanga</option>
+                    <option value="Tumijajar">Tumijajar</option>
+                    <option value="Pagar Dewa">Pagar Dewa</option>
+                    <option value="Batu Putih">Batu Putih</option>
+                </select>
+
+                <div class="hidden" id="field-desa">
+                    <label>Desa/Tiyuh: <span class="required">*</span></label>
+                    <select id="desa" onchange="checkAndShowNext('desa', 'field-pihakDitemui');">
+                        <option value="">-- Pilih Desa --</option>
+                    </select>
+                </div>
+            </div>
+
+            <div id="field-pihakDitemui" style="display: none;">
+                <label>PIHAK YANG DITEMUI: <span class="required">*</span></label>
+                <select id="pihakDitemui" required onchange="checkAndShowNext('pihakDitemui', 'field-jenisLayanan');">
+                    <option value="">-- Pilih Pihak yang Ditemui --</option>
+                    <option>INSPEKTUR</option>
+                    <option>SEKRETARIS</option>
+                    <option>IRBANSUS</option>
+                    <option>IRBAN 1</option>
+                    <option>IRBAN 2</option>
+                    <option>IRBAN 3</option>
+                    <option>IRBAN 4</option>
+                </select>
+            </div>
+
+            <div id="field-jenisLayanan" style="display: none;">
+                <label>JENIS LAYANAN: <span class="required">*</span></label>
+                <select id="jenisLayanan" required onchange="checkAndShowNext('jenisLayanan', 'field-uraian');">
+                    <option value="">-- Pilih Jenis Layanan --</option>
+                    <option>Permintaan Audit/Klarifikasi Khusus</option>
+                    <option>Penanganan Pengaduan</option>
+                    <option>Layanan Informasi Publik</option>
+                    <option>Pembinaan & Konsultasi</option>
+                    <option>Audit</option>
+                    <option>Review</option>
+                    <option>Evaluasi / Monitoring</option>
+                    <option>Tindak Lanjut Temuan</option>
+                </select>
+            </div>
+
+            <div id="field-uraian" style="display: none;">
+                <label>URAIAN: <span class="required">*</span></label>
+                <textarea id="uraian" required oninput="autoResize(this); validateUraian();" style="overflow:hidden; resize:none; width:100%; min-height:60px;" placeholder="Minimal 15 karakter"></textarea>
+            </div>
+
+            <div id="field-nomorHp" style="display: none;">
+                <label>NOMOR HP: <span class="required">*</span></label>
+                <input id="nomorHp" inputmode="numeric" pattern="\d*" required type="text" placeholder="Minimal 11 digit" oninput="validateNomorHp();"/>
+            </div>
+
+            <div id="field-tandaTangan" style="display: none;">
+                <label>Tanda Tangan: <span class="required">*</span></label>
+                <div class="warning" id="signatureWarning" style="display:none;">⚠️ Tanda tangan wajib diisi dengan goresan minimal 2 cm!</div>
+                <canvas height="200" id="signature-pad" style="border:1px solid #ccc; width: 100%;" width="700"></canvas>
+                <button onclick="clearSignature()" type="button" style="background: #e9ecef; color: black; border: 1px solid #ccc; padding: 8px 15px; border-radius: 5px; cursor: pointer;">🧹 Bersihkan Tanda Tangan</button>
+            </div>
+
+            <div id="field-aksi" style="display: none;">
+                <label>Foto: <span class="required">*</span></label>
+                <div class="warning" id="photoWarning" style="display:none;">⚠️ Foto wajib diambil!</div>
+                <button type="button" onclick="bukaKamera()" style="font-size: 16px; background: #ffc107; color: black; border: none; padding: 10px 20px; border-radius: 5px; cursor: pointer;">📸 Ambil Foto</button>
+            </div>
+            
+            <div id="field-simpan" style="display: none;">
+                <br/>
+                <button type="button" id="btnSimpanData" onclick="simpanDataDanTutupForm()" style="font-size: 18px; background: #28a745; color: white; border: none; padding: 12px 24px; border-radius: 5px; cursor: pointer;">💾 Simpan Data</button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tombol navigasi utama (akan disembunyikan saat edit) -->
+    <div id="mainNavigation" style="margin-bottom: 80px; text-align: center; display: none;">
+        <button type="button" onclick="showForm()" id="btnForm" 
+                style="background: #007bff; color: white; padding: 10px 20px; border: none; border-radius: 5px; margin: 0 8px 8px 0; cursor: pointer;">
+            📝 Form Input
+        </button>
+
+        <button type="button" onclick="showData()" id="btnData" 
+                style="background: #6c757d; color: white; padding: 10px 20px; border: none; border-radius: 5px; margin: 0 8px 8px 0; cursor: pointer;">
+            📊 Lihat Data (<span id="dataCount">0</span>)
+        </button>
+
+        <button type="button" id="btnExportRingkasan" onclick="exportRingkasanPDF()" 
+                style="background: #17a2b8; color: white; padding: 10px 20px; border: none; border-radius: 5px; margin: 0 8px 8px 0; cursor: pointer; display: none;">
+            📑 Export Tabel Ringkasan
+        </button>
+    </div>
+
+    <!-- Tombol khusus mode Edit (awalnya disembunyikan) -->
+    <div id="editModeButtons" style="margin-bottom: 80px; text-align: center; display: none;">
+        <button type="button" onclick="saveEditedData()" 
+                style="background: #28a745; color: white; padding: 12px 24px; border: none; border-radius: 5px; margin: 0 10px; cursor: pointer; font-size: 16px; font-weight: bold;">
+            💾 Simpan Perubahan
+        </button>
+        
+        <button type="button" onclick="cancelEdit()" 
+                style="background: #dc3545; color: white; padding: 12px 24px; border: none; border-radius: 5px; margin: 0 10px; cursor: pointer; font-size: 16px; font-weight: bold;">
+            ❌ Batal
+        </button>
+    </div>
+
+    <div id="dataSection" style="display: none;">
+        <h2>📊 DATA BUKU TAMU</h2>
+        <div style="margin-bottom: 20px; display: flex; gap: 10px; flex-wrap: wrap;">
+            <button type="button" onclick="exportDetailPerTamuPDF()" 
+            style="background: #6610f2; color: white; padding: 10px 20px; border: none; border-radius: 5px; cursor: pointer;">
+        🖨️ Simpan Detail Lengkap (Per Tamu)
+    </button>
+        </div>
+        <div id="dataContainer">
+            <p style="text-align: center; color: #666;">Belum ada data yang tersimpan</p>
+        </div>
+    </div>
+
+    <div id="photoModal">
+        <div id="modalContent">
+            <div id="dualCameraFrame">
+                <div class="camera-view">
+                    <h4>Kamera Depan (Selfie)</h4>
+                    <video id="videoFront" autoplay muted playsinline></video>
+                    <img id="capturedFrontPhoto" alt="Foto Selfie" style="display:none;">
+                </div>
+                <div class="camera-view">
+                    <h4>Kamera Belakang</h4>
+                    <video id="videoBack" autoplay muted playsinline></video>
+                    <img id="capturedBackPhoto" alt="Foto Belakang" style="display:none;">
+                </div>
+            </div>
+            <canvas id="canvasFront" style="display:none;"></canvas>
+            <canvas id="canvasBack" style="display:none;"></canvas>
+            <div id="modalButtons">
+                <button type="button" class="btn-camera" onclick="ambilFoto()">📸 Ambil Foto</button>
+                <button type="button" id="btnSimpanLihatData" class="btn-save" onclick="simpanFotoLangsung()">✅ Simpan & Lihat Data</button>
+                <button type="button" id="btnTutupModal" class="btn-cancel" onclick="tutupModal()">❌ Tutup</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const signatureCanvas = document.getElementById('signature-pad');
+        const ctx = signatureCanvas.getContext('2d');
+        const signatureWarning = document.getElementById('signatureWarning');
+        const photoWarning = document.getElementById('photoWarning');
+        const asal = document.getElementById("asal");
+        const daftarInstansi = document.getElementById("daftarInstansi");
+        const daftarMasyarakat = document.getElementById("daftarMasyarakat");
+        const kecamatan = document.getElementById("kecamatan");
+        const desa = document.getElementById("desa");
+        const instansi = document.getElementById("instansi");
+        const fieldDesa = document.getElementById("field-desa");
+        const photoModal = document.getElementById('photoModal');
+        const videoFront = document.getElementById('videoFront');
+        const videoBack = document.getElementById('videoBack');
+        const canvasFront = document.getElementById('canvasFront');
+        const canvasBack = document.getElementById('canvasBack');
+        const capturedFrontPhoto = document.getElementById('capturedFrontPhoto');
+        const capturedBackPhoto = document.getElementById('capturedBackPhoto');
+
+        let streamFront = null;
+        let streamBack = null;
+        let fotoDataURLFront = null;
+        let fotoDataURLBack = null;
+        let hasPhoto = false;
+        let drawing = false;
+        let hasSignature = false;
+        let dataBukuTamu = [];
+        let lastX = 0;
+        let lastY = 0;
+        let totalStrokeLength = 0;
+        const MIN_STROKE_LENGTH_CM = 2;
+        const PIXELS_PER_CM = 37.8;
+        let editingIndex = -1;
+        let originalEditData = null;
+        let isEditMode = false;
+
+        function resizeCanvas() {
+            const originalWidth = 700;
+            const originalHeight = 200;
+            const newWidth = Math.min(window.innerWidth - 40, originalWidth);
+            const tempData = signatureCanvas.toDataURL();
+            signatureCanvas.width = newWidth;
+            signatureCanvas.height = Math.round(originalHeight * (newWidth / originalWidth));
+            const img = new Image();
+            img.onload = () => ctx.drawImage(img, 0, 0, signatureCanvas.width, signatureCanvas.height);
+            img.src = tempData;
+            ctx.strokeStyle = '#0000FF';
+            ctx.globalAlpha = 0.85;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.globalCompositeOperation = 'source-over';
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        ctx.strokeStyle = '#0000FF';
+        ctx.lineWidth = 2;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.globalAlpha = 0.85;
+        ctx.globalCompositeOperation = 'source-over';
+        let lastVelocity = 0;
+        let lastTime = Date.now();
+
+        function getCanvasPos(e) {
+            const rect = signatureCanvas.getBoundingClientRect();
+            if (e.touches && e.touches[0]) {
+                return {
+                    x: e.touches[0].clientX - rect.left,
+                    y: e.touches[0].clientY - rect.top
+                };
+            }
+            return {
+                x: e.clientX - rect.left,
+                y: e.clientY - rect.top
+            };
+        }
+
+        function startDrawing(e) {
+            e.preventDefault();
+            drawing = true;
+            hasSignature = true;
+            totalStrokeLength = 0;
+            ctx.beginPath();
+            ctx.strokeStyle = '#0000FF';
+            const pos = getCanvasPos(e);
+            lastX = pos.x;
+            lastY = pos.y;
+            ctx.moveTo(lastX, lastY);
+            lastTime = Date.now();
+        }
+
+        function draw(e) {
+            if (!drawing) return;
+            e.preventDefault();
+            const pos = getCanvasPos(e);
+            const currentTime = Date.now();
+            const deltaTime = (currentTime - lastTime) / 1000;
+            const distance = Math.sqrt((pos.x - lastX) ** 2 + (pos.y - lastY) ** 2);
+            totalStrokeLength += distance;
+            const velocity = distance / (deltaTime || 1);
+            const smoothedVelocity = lastVelocity * 0.7 + velocity * 0.3;
+            ctx.lineWidth = Math.max(1.5, Math.min(3.5, 2 - smoothedVelocity / 100));
+            ctx.beginPath();
+            ctx.moveTo(lastX, lastY);
+            ctx.lineTo(pos.x, pos.y);
+            ctx.stroke();
+            lastX = pos.x;
+            lastY = pos.y;
+            lastVelocity = smoothedVelocity;
+            lastTime = currentTime;
+        }
+
+        function stopDrawing(e) {
+            if (!drawing) return;
+            e.preventDefault();
+            drawing = false;
+            const strokeLengthCm = totalStrokeLength / PIXELS_PER_CM;
+            if (strokeLengthCm < MIN_STROKE_LENGTH_CM) {
+                hasSignature = false;
+                signatureWarning.style.display = 'block';
+                signatureWarning.textContent = '⚠️ Tanda Tangan Terlalu Pendek';
+                signatureCanvas.classList.add('error');
+                signatureCanvas.classList.remove('success');
+                document.getElementById('field-aksi').style.display = 'none';
+            } else {
+                signatureWarning.style.display = 'none';
+                signatureCanvas.classList.remove('error');
+                signatureCanvas.classList.add('success');
+                checkAndShowNext('signature-pad', 'field-aksi');
+            }
+        }
+
+        signatureCanvas.addEventListener('mousedown', startDrawing);
+        signatureCanvas.addEventListener('mousemove', draw);
+        signatureCanvas.addEventListener('mouseup', stopDrawing);
+        signatureCanvas.addEventListener('mouseout', stopDrawing);
+        signatureCanvas.addEventListener('touchstart', startDrawing, { passive: false });
+        signatureCanvas.addEventListener('touchmove', draw, { passive: false });
+        signatureCanvas.addEventListener('touchend', stopDrawing, { passive: false });
+
+        function clearSignature() {
+            ctx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+            hasSignature = false;
+            totalStrokeLength = 0;
+            signatureCanvas.classList.remove('error', 'success');
+            signatureWarning.style.display = 'none';
+            signatureWarning.textContent = '⚠️ Tanda tangan wajib diisi dengan goresan minimal 2 cm!';
+            ctx.strokeStyle = '#0000FF';
+            ctx.globalAlpha = 0.85;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.globalCompositeOperation = 'source-over';
+            document.getElementById('field-aksi').style.display = 'none';
+        }
+
+        const dataDesa = {
+            "Lambu Kibang": ["Kibang Budi Jaya Jaya", "Lesung Bhakti Jaya", "Mekar Sari Jaya", "Pagar Jaya", "Gunung Sari", "Sumber Rejo", "Kibang Yekti Jaya", "Kibang Tri Jaya", "Gilang Tunggal Makarta", "Kibang Mulya Jaya"],
+            "Tulang Bawang Tengah": ["Penumangan", "Penumangan Baru", "Menggala Mas", "Bandar Dewa", "Panaragan", "Panaragan Jaya Indah", "Panaragan Jaya Utama", "Tirta Kencana", "Tirta Makmur", "Pulung Kencana", "Mulya Jaya", "Mulya Kencana", "Candra Mukti", "Candra Kencana", "Candra Jaya", "Tunas Asri", "Wonokerto", "Mekar Asri", "Marga Asri"],
+            "Gunung Agung": ["Tunas Jaya", "Muarajaya I", "Muarajaya II", "Dwi Warga Tunggal Jaya", "Tunggal Warga", "Sido Makmur", "Agung Jaya", "Sukamaju", "Bumi Ratu", "Gunung Timbul"],
+            "Gunung Terang": ["Kagungan Ratu", "Sumber Jaya", "Sinar Gunung", "Gunung Katun", "Bumi Merapi", "Gunung Mulya", "Bumi Jaya", "Giri Harjo", "Giri Mulyo"],
+            "Tulang Bawang Udik": ["Dente Makmur", "Dente Teladas", "Margo Mulyo", "Margo Dadi", "Margo Rejo", "Margo Bhakti", "Margomulyo Jaya", "Mulyo Asri", "Margosari", "Mulya Asri", "Margo Mulyo Jaya"],
+            "Way Kenanga": ["Suka Jaya", "Bumi Dipasena Makmur", "Bumi Dipasena Jaya", "Bumi Dipasena Sentosa", "Bumi Dipasena Utama", "Bumi Dipasena Abadi", "Bumi Dipasena Agung", "Bumi Dipasena Mulya", "Bumi Dipasena Indah", "Bumi Dipasena Asri", "Bumi Dipasena Sejahtera"],
+            "Tumijajar": ["Agung Dalem", "Sumber Sari", "Negara Jaya", "Sido Mukti", "Sido Mulyo", "Sido Rukun", "Mekar Jaya", "Sumber Makmur", "Sinar Karya"],
+            "Pagar Dewa": ["Pagar Dewa", "Mulya Sari", "Mekar Wangi", "Panca Mulya", "Panca Tunggal Jaya", "Panca Marga", "Panca Tunggal Makmur", "Panca Karya", "Panca Mulya Jaya"],
+            "Batu Putih": ["Batu Keramat", "Batu Badak", "Batu Bedil", "Batu Lawang", "Batu Pahat", "Batu Berapit", "Batu Gantung", "Batu Intan", "Batu Cermin"]
+        };
+
+        function updateDesaList() {
+            const selectedKecamatan = kecamatan.value;
+            desa.innerHTML = '<option value="">-- Pilih Desa --</option>';
+            if (selectedKecamatan && dataDesa[selectedKecamatan]) {
+                dataDesa[selectedKecamatan].forEach(d => {
+                    desa.options.add(new Option(d, d));
+                });
+                fieldDesa.classList.remove("hidden");
+            } else {
+                fieldDesa.classList.add("hidden");
+            }
+        }
+
+        function asalChanged() {
+            const asalValue = asal.value;
+            if (asalValue === 'INSTANSI') {
+                daftarInstansi.classList.remove("hidden");
+                daftarMasyarakat.classList.add("hidden");
+                fieldDesa.classList.add("hidden");
+                instansi.setAttribute('required', 'required');
+                kecamatan.removeAttribute('required');
+                desa.removeAttribute('required');
+            } else if (asalValue === 'MASYARAKAT') {
+                daftarMasyarakat.classList.remove("hidden");
+                daftarInstansi.classList.add("hidden");
+                kecamatan.setAttribute('required', 'required');
+                desa.setAttribute('required', 'required');
+                instansi.removeAttribute('required');
+            } else {
+                daftarInstansi.classList.add("hidden");
+                daftarMasyarakat.classList.add("hidden");
+                fieldDesa.classList.add("hidden");
+            }
+            checkAndShowNext('asal', 'field-pihakDitemui');
+        }
+
+        function validateNama() {
+            const namaInput = document.getElementById('nama');
+            const mainNav = document.getElementById('mainNavigation');
+            const btnExport = document.getElementById('btnExportRingkasan');
+            const val = namaInput.value.toUpperCase();
+            
+            let hurufCount = 0;
+            try {
+                hurufCount = (namaInput.value.match(/\p{L}/gu) || []).length;
+            } catch (e) {
+                hurufCount = (namaInput.value.match(/[A-Za-z]/g) || []).length;
+            }
+
+            if (val === 'UNTUNG') {
+                mainNav.style.display = 'block';
+                if(btnExport) btnExport.style.display = 'inline-block';
+            } else {
+                mainNav.style.display = 'none';
+                if(btnExport) btnExport.style.display = 'none';
+            }
+
+            if (hurufCount >= 5) {
+                namaInput.classList.remove('error');
+                namaInput.classList.add('success');
+                const nextField = document.getElementById('field-asal');
+                nextField.style.display = 'block';
+                setTimeout(() => {
+                    nextField.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 100);
+            } else {
+                namaInput.classList.remove('success');
+                namaInput.classList.add('error');
+                if (typeof isEditMode !== 'undefined' && !isEditMode) {
+                    hideFieldsAfter('field-nama');
+                }
+            }
+        }
+
+        function validateUraian() {
+            const uraian = document.getElementById('uraian');
+            if (uraian.value.trim().length >= 15) {
+                uraian.classList.remove('error');
+                uraian.classList.add('success');
+                document.getElementById('field-nomorHp').style.display = 'block';
+            } else {
+                uraian.classList.remove('success');
+                uraian.classList.add('error');
+                hideFieldsAfter('field-uraian');
+            }
+        }
+
+        function validateNomorHp() {
+            const nomorHp = document.getElementById('nomorHp');
+            nomorHp.value = nomorHp.value.replace(/\D/g, '');
+            if (nomorHp.value.length >= 11) {
+                nomorHp.classList.remove('error');
+                nomorHp.classList.add('success');
+                document.getElementById('field-tandaTangan').style.display = 'block';
+            } else {
+                nomorHp.classList.remove('success');
+                nomorHp.classList.add('error');
+                hideFieldsAfter('field-nomorHp');
+            }
+        }
+
+        async function bukaKamera() {
+            photoModal.style.display = 'flex';
+            try {
+                streamFront = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" } });
+                videoFront.srcObject = streamFront;
+                videoFront.play();
+            } catch (error) {
+                console.error("Gagal mengakses kamera depan:", error);
+                videoFront.style.display = 'none';
+            }
+
+            try {
+                streamBack = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } });
+                videoBack.srcObject = streamBack;
+                videoBack.play();
+            } catch (error) {
+                console.error("Gagal mengakses kamera belakang:", error);
+                videoBack.style.display = 'none';
+            }
+
+            if (!streamFront && !streamBack) {
+                alert("❌ Gagal mengakses kamera!\n\nPastikan izin kamera sudah diberikan di pengaturan browser.");
+                tutupModal();
+            }
+        }
+
+        function ambilFoto() {
+            if (!streamFront && !streamBack) {
+                alert("Kamera belum aktif!");
+                return;
+            }
+
+            if (streamFront) {
+                const contextFront = canvasFront.getContext('2d');
+                canvasFront.width = videoFront.videoWidth || 480;
+                canvasFront.height = videoFront.videoHeight || Math.round(canvasFront.width * 3 / 4);
+                contextFront.drawImage(videoFront, 0, 0, canvasFront.width, canvasFront.height);
+                fotoDataURLFront = canvasFront.toDataURL('image/png');
+                capturedFrontPhoto.src = fotoDataURLFront;
+                capturedFrontPhoto.style.display = 'block';
+                videoFront.style.display = 'none';
+            }
+
+            if (streamBack) {
+                const contextBack = canvasBack.getContext('2d');
+                canvasBack.width = videoBack.videoWidth || 480;
+                canvasBack.height = videoBack.videoHeight || Math.round(canvasBack.width * 3 / 4);
+                contextBack.drawImage(videoBack, 0, 0, canvasBack.width, canvasBack.height);
+                fotoDataURLBack = canvasBack.toDataURL('image/png');
+                capturedBackPhoto.src = fotoDataURLBack;
+                capturedBackPhoto.style.display = 'block';
+                videoBack.style.display = 'none';
+            }
+
+            hasPhoto = !!(fotoDataURLFront || fotoDataURLBack);
+        }
+
+        function tutupModal() {
+            photoModal.style.display = 'none';
+            if (streamFront) {
+                streamFront.getTracks().forEach(track => track.stop());
+                streamFront = null;
+            }
+            if (streamBack) {
+                streamBack.getTracks().forEach(track => track.stop());
+                streamBack = null;
+            }
+            capturedFrontPhoto.style.display = 'none';
+            capturedBackPhoto.style.display = 'none';
+            videoFront.style.display = 'block';
+            videoBack.style.display = 'block';
+            fotoDataURLFront = null;
+            fotoDataURLBack = null;
+            hasPhoto = false;
+        }
+
+        // FUNGSI YANG DIPERBAIKI - LANGSUNG SIMPAN DAN LIHAT DATA
+        function simpanFotoLangsung() {
+            if (!hasPhoto) {
+                alert("❌ Harap ambil foto terlebih dahulu!");
+                return;
+            }
+            
+            // Tutup modal kamera
+            photoModal.style.display = 'none';
+            if (streamFront) {
+                streamFront.getTracks().forEach(track => track.stop());
+                streamFront = null;
+            }
+            if (streamBack) {
+                streamBack.getTracks().forEach(track => track.stop());
+                streamBack = null;
+            }
+            capturedFrontPhoto.style.display = 'none';
+            capturedBackPhoto.style.display = 'none';
+            videoFront.style.display = 'block';
+            videoBack.style.display = 'block';
+            
+            // LANGSUNG SIMPAN DATA tanpa perlu klik tombol lagi
+            if (simpanData()) {
+                alert("✅ Data berhasil disimpan!\n\nTotal data: " + dataBukuTamu.length);
+                showData();
+            } else {
+                alert("❌ Mohon lengkapi semua data yang diperlukan:\n- Isi semua field yang bertanda (*)\n- Buat tanda tangan dengan goresan minimal 2 cm\n- Ambil foto");
+            }
+        }
+
+        function hideFieldsAfter(startFieldId) {
+            let hide = false;
+            document.querySelectorAll('#formSection > form > div[id^="field-"]').forEach(div => {
+                if (div.id === startFieldId) {
+                    hide = true;
+                } else if (hide) {
+                    div.style.display = 'none';
+                    const input = div.querySelector('input, select, textarea');
+                    if (input) {
+                        input.classList.remove('error', 'success');
+                    }
+                }
+            });
+        }
+
+        function checkAndShowNext(currentElementId, nextElementId) {
+            const currentElement = document.getElementById(currentElementId);
+            const nextElement = document.getElementById(nextElementId);
+            let isValid = true;
+
+            if (currentElement.tagName === 'SELECT' && !currentElement.value) {
+                isValid = false;
+            } else if (currentElement.tagName === 'INPUT' && !currentElement.value.trim()) {
+                isValid = false;
+            } else if (currentElement.tagName === 'TEXTAREA' && currentElement.value.trim().length < 15) {
+                isValid = false;
+            }
+
+            if (isValid && nextElement) {
+                nextElement.style.display = 'block';
+                const nextInput = nextElement.querySelector('input, select, textarea, canvas');
+                if (nextInput && typeof nextInput.focus === 'function') nextInput.focus();
+
+                setTimeout(() => {
+                    nextElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }, 150);
+            } else {
+                const mapToFieldStart = { 
+                    'nama': 'field-nama', 
+                    'asal': 'field-asal', 
+                    'instansi': 'field-asal', 
+                    'kecamatan': 'field-asal', 
+                    'desa': 'field-asal', 
+                    'pihakDitemui': 'field-pihakDitemui', 
+                    'jenisLayanan': 'field-jenisLayanan', 
+                    'uraian': 'field-uraian', 
+                    'nomorHp': 'field-nomorHp', 
+                    'signature-pad': 'field-tandaTangan' 
+                };
+                const startId = mapToFieldStart[currentElementId] || currentElementId;
+                if (!isEditMode) {
+                    hideFieldsAfter(startId);
+                }
+            }
+        }
+
+        function simpanData() {
+            const form = document.getElementById('bukuTamuForm');
+            let isValid = true;
+
+            signatureWarning.style.display = 'none';
+            photoWarning.style.display = 'none';
+
+            if (!form.reportValidity()) {
+                isValid = false;
+            }
+
+            const namaInput = document.getElementById('nama');
+            let hurufCount = 0;
+            try {
+                hurufCount = (namaInput.value.match(/\p{L}/gu) || []).length;
+            } catch (e) {
+                hurufCount = (namaInput.value.match(/[A-Za-z]/g) || []).length;
+            }
+            if (hurufCount < 5 || namaInput.value.trim() === '') {
+                namaInput.classList.add('error');
+                isValid = false;
+            } else {
+                namaInput.classList.remove('error');
+                namaInput.classList.add('success');
+            }
+
+            const strokeLengthCm = totalStrokeLength / PIXELS_PER_CM;
+            if (!hasSignature || strokeLengthCm < MIN_STROKE_LENGTH_CM) {
+                signatureWarning.style.display = 'block';
+                signatureWarning.textContent = '⚠️ Tanda Tangan Terlalu Pendek';
+                signatureCanvas.classList.add('error');
+                isValid = false;
+            } else {
+                signatureCanvas.classList.remove('error');
+                signatureCanvas.classList.add('success');
+            }
+
+            if (!hasPhoto) {
+                photoWarning.style.display = 'block';
+                isValid = false;
+            }
+
+            if (isValid) {
+                const formData = {
+                    nama: namaInput.value.trim(),
+                    asal: asal.value,
+                    instansi: asal.value === 'INSTANSI' ? instansi.value : '',
+                    kecamatan: asal.value === 'MASYARAKAT' ? kecamatan.value : '',
+                    desa: asal.value === 'MASYARAKAT' ? desa.value : '',
+                    pihakDitemui: document.getElementById('pihakDitemui').value,
+                    jenisLayanan: document.getElementById('jenisLayanan').value,
+                    uraian: document.getElementById('uraian').value.trim(),
+                    nomorHp: document.getElementById('nomorHp').value.trim(),
+                    tandaTangan: signatureCanvas.toDataURL('image/png'),
+                    fotoFront: fotoDataURLFront,
+                    fotoBack: fotoDataURLBack,
+                    timestamp: new Date().toLocaleString('id-ID')
+                };
+                dataBukuTamu.push(formData);
+                updateDataCounter();
+                resetFormComplete();
+                return true;
+            }
+            return false;
+        }
+
+        function simpanDataDanTutupForm() {
+            if (simpanData()) {
+                alert("✅ Data berhasil disimpan!\n\nTotal data: " + dataBukuTamu.length);
+                showData();
+            } else {
+                alert("❌ Mohon lengkapi semua data yang diperlukan:\n- Isi semua field yang bertanda (*)\n- Buat tanda tangan dengan goresan minimal 2 cm\n- Ambil foto");
+            }
+        }
+
+        function resetFormComplete() {
+            document.getElementById('bukuTamuForm').reset();
+            hasSignature = false;
+            hasPhoto = false;
+            fotoDataURLFront = null;
+            fotoDataURLBack = null;
+            clearSignature();
+            daftarInstansi.classList.add("hidden");
+            daftarMasyarakat.classList.add("hidden");
+            fieldDesa.classList.add("hidden");
+            desa.innerHTML = '<option value="">-- Pilih Desa --</option>';
+            instansi.removeAttribute('required');
+            kecamatan.removeAttribute('required');
+            desa.removeAttribute('required');
+            document.querySelectorAll('#formSection > form > div:not(#field-nama)').forEach(el => el.style.display = 'none');
+            document.getElementById('field-simpan').style.display = 'none';
+            const elements = [signatureCanvas, document.getElementById('nama'), asal, document.getElementById('pihakDitemui'), document.getElementById('jenisLayanan'), document.getElementById('uraian'), document.getElementById('nomorHp')];
+            elements.forEach(el => { if (el) el.classList.remove('error', 'success'); });
+            signatureWarning.style.display = 'none';
+            photoWarning.style.display = 'none';
+            document.getElementById('nama').focus();
+        }
+
+        function showForm() {
+            document.getElementById('formSection').style.display = 'block';
+            document.getElementById('dataSection').style.display = 'none';
+            document.getElementById('btnForm').style.background = '#007bff';
+            document.getElementById('btnData').style.background = '#6c757d';
+        }
+
+        function showData() {
+            document.getElementById('formSection').style.display = 'none';
+            document.getElementById('dataSection').style.display = 'block';
+            document.getElementById('btnForm').style.background = '#6c757d';
+            document.getElementById('btnData').style.background = '#28a745';
+            displayData();
+        }
+
+        function updateDataCounter() {
+            document.getElementById('dataCount').textContent = dataBukuTamu.length;
+        }
+
+        function displayData() {
+            const container = document.getElementById('dataContainer');
+            if (dataBukuTamu.length === 0) {
+                container.innerHTML = '<p style="text-align: center; color: #666;">Belum ada data yang tersimpan</p>';
+                return;
+            }
+            let html = '';
+            dataBukuTamu.forEach((data, index) => {
+                html += `
+                <div class="detail-container">
+                    <div class="detail-header">
+                        <h3>Data Tamu #${index + 1}</h3>
+                        <button onclick="editData(${index})" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%); color: white; border: none; padding: 8px 15px; border-radius: 5px; cursor: pointer; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">✏️ Edit</button>
+                    </div>
+                    
+                    <div class="detail-row">
+                        <div class="detail-label">Nama Lengkap</div>
+                        <div class="detail-value">${data.nama}</div>
+                    </div>
+
+                    <div class="detail-row">
+                        <div class="detail-label">Asal / Instansi</div>
+                        <div class="detail-value">${data.instansi || (data.kecamatan ? `${data.kecamatan}${data.desa ? ', ' + data.desa : ''}` : data.asal)}</div>
+                    </div>
+
+                    <div class="detail-row">
+                        <div class="detail-label">Pihak Ditemui</div>
+                        <div class="detail-value">${data.pihakDitemui}</div>
+                    </div>
+
+                    <div class="detail-row">
+                        <div class="detail-label">Jenis Layanan</div>
+                        <div class="detail-value">${data.jenisLayanan}</div>
+                    </div>
+
+                    <div class="detail-row">
+                        <div class="detail-label">Uraian Keperluan</div>
+                        <div class="detail-value">${data.uraian}</div>
+                    </div>
+
+                    <div class="detail-row">
+                        <div class="detail-label">Nomor WhatsApp</div>
+                        <div class="detail-value">${data.nomorHp}</div>
+                    </div>
+
+                    <div class="detail-row">
+                        <div class="detail-label">Waktu Kunjungan</div>
+                        <div class="detail-value">${data.timestamp}</div>
+                    </div>
+
+                    <div class="detail-row">
+                        <div class="detail-label">Tanda Tangan</div>
+                        <div class="detail-value">
+                            <div class="detail-signature-box">
+                                <img src="${data.tandaTangan}" alt="Tanda Tangan">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="detail-row">
+                        <div class="detail-label">Dokumentasi Foto</div>
+                        <div class="detail-value">
+                            <div class="detail-photo-container">
+                                ${data.fotoFront ? `
+                                <div class="detail-photo-box">
+                                    <img src="${data.fotoFront}" alt="Foto Depan">
+                                </div>
+                                ` : ''}
+                                ${data.fotoBack ? `
+                                <div class="detail-photo-box">
+                                    <img src="${data.fotoBack}" alt="Foto Belakang">
+                                </div>
+                                ` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                `;
+            });
+            container.innerHTML = html;
+        }
+
+        function editData(index) {
+            if (confirm('Edit data tamu #' + (index + 1) + '?')) {
+                const data = dataBukuTamu[index];
+                
+                editingIndex = index;
+                isEditMode = true;
+                originalEditData = JSON.parse(JSON.stringify(data));
+                
+                document.getElementById('mainNavigation').style.display = 'none';
+                document.getElementById('editModeButtons').style.display = 'block';
+                document.getElementById('btnSimpanData').style.display = 'none';
+                
+                document.getElementById('nama').value = data.nama;
+                document.getElementById('asal').value = data.asal;
+                
+                if (data.asal === 'INSTANSI') {
+                    daftarInstansi.classList.remove('hidden');
+                    document.getElementById('instansi').value = data.instansi;
+                    daftarMasyarakat.classList.add('hidden');
+                } else if (data.asal === 'MASYARAKAT') {
+                    daftarMasyarakat.classList.remove('hidden');
+                    document.getElementById('kecamatan').value = data.kecamatan;
+                    updateDesaList();
+                    setTimeout(() => {
+                        document.getElementById('desa').value = data.desa;
+                    }, 100);
+                    daftarInstansi.classList.add('hidden');
+                }
+                
+                document.getElementById('pihakDitemui').value = data.pihakDitemui;
+                document.getElementById('jenisLayanan').value = data.jenisLayanan;
+                document.getElementById('uraian').value = data.uraian;
+                document.getElementById('nomorHp').value = data.nomorHp;
+                
+                if (data.tandaTangan) {
+                    const img = new Image();
+                    img.onload = function() {
+                        const ctx = signatureCanvas.getContext('2d');
+                        ctx.clearRect(0, 0, signatureCanvas.width, signatureCanvas.height);
+                        ctx.drawImage(img, 0, 0, signatureCanvas.width, signatureCanvas.height);
+                        hasSignature = true;
+                        totalStrokeLength = 100;
+                    };
+                    img.src = data.tandaTangan;
+                }
+                
+                fotoDataURLFront = data.fotoFront;
+                fotoDataURLBack = data.fotoBack;
+                hasPhoto = !!(data.fotoFront || data.fotoBack);
+                
+                dataBukuTamu.splice(index, 1);
+                updateDataCounter();
+                
+                document.querySelectorAll('#formSection > form > div[id^="field-"]').forEach(el => {
+                    el.style.display = 'block';
+                });
+                
+                showForm();
+                alert('Data telah dimuat ke form.\nSilakan lakukan perubahan lalu tekan "Simpan Perubahan"');
+            }
+        }
+
+        function saveEditedData() {
+            if (simpanData()) {
+                alert("✅ Perubahan berhasil disimpan!");
+                editingIndex = -1;
+                originalEditData = null;
+                isEditMode = false;
+                document.getElementById('mainNavigation').style.display = 'block';
+                document.getElementById('editModeButtons').style.display = 'none';
+                document.getElementById('btnSimpanData').style.display = 'inline-block';
+                showData();
+            } else {
+                alert("❌ Data belum lengkap atau tidak valid.\nSilakan periksa kembali semua field yang wajib diisi.");
+            }
+        }
+
+        function cancelEdit() {
+            if (originalEditData && editingIndex >= 0) {
+                dataBukuTamu.splice(editingIndex, 0, originalEditData);
+                updateDataCounter();
+            }
+            
+            editingIndex = -1;
+            originalEditData = null;
+            isEditMode = false;
+            
+            document.getElementById('mainNavigation').style.display = 'block';
+            document.getElementById('editModeButtons').style.display = 'none';
+            document.getElementById('btnSimpanData').style.display = 'inline-block';
+            
+            showData();
+            alert('Edit dibatalkan. Data asli dikembalikan.');
+        }
+
+        function exportRingkasanPDF() {
+            alert('Fitur export PDF akan segera tersedia');
+        }
+
+        function exportDetailPerTamuPDF() {
+            alert('Fitur export detail PDF akan segera tersedia');
+        }
+
+        function autoResize(textarea) {
+            textarea.style.height = 'auto';
+            textarea.style.height = textarea.scrollHeight + 'px';
+        }
+
+        function startApp() {
+            document.getElementById('introPage').style.display = 'none';
+            document.getElementById('mainApp').style.display = 'block';
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            resizeCanvas();
+            showForm();
+        });
+    </script>
+</div>
+
+</body>
+</html>
